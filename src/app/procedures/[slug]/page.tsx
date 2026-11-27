@@ -9,6 +9,7 @@ import { Footer } from "@/components/Footer";
 import { AccordionSection } from "@/components/AccordionSection";
 import { ChecklistPhotoViewer } from "@/components/ChecklistPhotoViewer";
 import { CriticalStepsList } from "@/components/CriticalStepsList";
+import { CommonErrorsList } from "@/components/CommonErrorsList";
 import { EquipmentList } from "@/components/EquipmentList";
 import { VideoPlayerPlaceholder } from "@/components/VideoPlayerPlaceholder";
 import { CreativeCommonsNotice } from "@/components/CreativeCommonsNotice";
@@ -231,21 +232,7 @@ export default async function ProcedureDetailPage({ params }: PageProps) {
               hashAliases={["common-mistakes", "mistakes"]}
               isDanger={true}
             >
-              <div dir="ltr" lang="en" className="text-start">
-                {commonMistakes.length > 0 ? (
-                  <ul className="list-inside list-disc space-y-2 font-latin text-base leading-relaxed text-navy">
-                    {commonMistakes.map((item) => (
-                      <li key={item.id} className="ps-1">
-                        {item.text}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-base text-text-muted">
-                    {AR_STRINGS.sectionEmpty}
-                  </p>
-                )}
-              </div>
+              <CommonErrorsList items={commonMistakes} />
             </AccordionSection>
 
             {/* 8. Clinical Demonstration Video */}
