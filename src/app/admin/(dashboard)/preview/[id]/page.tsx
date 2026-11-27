@@ -12,7 +12,7 @@ import { Procedure } from "@/types/database";
 import { AccordionSection } from "@/components/AccordionSection";
 import { ChecklistPhotoViewer } from "@/components/ChecklistPhotoViewer";
 import { CriticalStepsList } from "@/components/CriticalStepsList";
-import { CommonErrorsList } from "@/components/CommonErrorsList";
+import { ClinicalListSection } from "@/components/ClinicalListSection";
 import { EquipmentList } from "@/components/EquipmentList";
 import { VideoPlayerPlaceholder } from "@/components/VideoPlayerPlaceholder";
 import { getPublicImageUrl } from "@/lib/images/url";
@@ -184,21 +184,7 @@ export default async function AdminDraftPreviewPage({ params }: PreviewPageProps
             title={AR_STRINGS.sectionIndications}
             hashAliases={["indications"]}
           >
-            <div dir="ltr" lang="en" className="text-start">
-              {indications.length > 0 ? (
-                <ul className="space-y-2 list-disc list-inside font-latin text-base leading-relaxed text-navy">
-                  {indications.map((item) => (
-                    <li key={item.id} className="ps-1">
-                      {item.text}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-text-muted font-arabic" dir="rtl" lang="ar">
-                  {AR_STRINGS.sectionEmpty}
-                </p>
-              )}
-            </div>
+            <ClinicalListSection kind="indication" items={indications} />
           </AccordionSection>
 
           {/* 3. Contraindications */}
@@ -206,22 +192,12 @@ export default async function AdminDraftPreviewPage({ params }: PreviewPageProps
             number={3}
             title={AR_STRINGS.sectionContraindications}
             hashAliases={["contraindications"]}
+            isDanger={true}
           >
-            <div dir="ltr" lang="en" className="text-start">
-              {contraindications.length > 0 ? (
-                <ul className="space-y-2 list-disc list-inside font-latin text-base leading-relaxed text-navy">
-                  {contraindications.map((item) => (
-                    <li key={item.id} className="ps-1">
-                      {item.text}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-text-muted font-arabic" dir="rtl" lang="ar">
-                  {AR_STRINGS.sectionEmpty}
-                </p>
-              )}
-            </div>
+            <ClinicalListSection
+              kind="contraindication"
+              items={contraindications}
+            />
           </AccordionSection>
 
           {/* 4. Equipment */}
@@ -264,7 +240,7 @@ export default async function AdminDraftPreviewPage({ params }: PreviewPageProps
             hashAliases={["common-mistakes", "mistakes"]}
             isDanger={true}
           >
-            <CommonErrorsList items={commonMistakes} />
+            <ClinicalListSection kind="common_mistake" items={commonMistakes} />
           </AccordionSection>
 
           {/* 8. Video (Last) */}
