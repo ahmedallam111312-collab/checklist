@@ -8,6 +8,12 @@ const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB before resizing
 const MAX_WIDTH_PX = 1600;
 const WEBP_QUALITY = 0.85;
+const MAX_SERVER_BYTES = 1.9 * 1024 * 1024; // Keep safely under 2 MB bucket limit
+
+export interface ResizeOptions {
+  maxWidth?: number;
+  quality?: number;
+}
 
 export interface ResizeResult {
   blob: Blob;
@@ -35,26 +41,38 @@ export function validateRawImage(file: File): { valid: boolean; error?: string }
   return { valid: true };
 }
 
-export async function resizeImageToWebP(file: File): Promise<ResizeResult> {
+function canvasToWebPBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), "image/webp", quality);
+  });
+}
+
+export async function resizeImageToWebP(
+  file: File,
+  options: ResizeOptions = {}
+): Promise<ResizeResult> {
   const validation = validateRawImage(file);
   if (!validation.valid) {
     throw new Error(validation.error);
   }
 
+  const targetMaxWidth = options.maxWidth ?? MAX_WIDTH_PX;
+  const targetQuality = options.quality ?? WEBP_QUALITY;
+
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
 
-    img.onload = () => {
+    img.onload = async () => {
       URL.revokeObjectURL(objectUrl);
 
       let width = img.width;
       let height = img.height;
 
-      // Scale down if wider than 1600px
-      if (width > MAX_WIDTH_PX) {
-        height = Math.round((height * MAX_WIDTH_PX) / width);
-        width = MAX_WIDTH_PX;
+      // Scale down if wider than targetMaxWidth
+      if (width > targetMaxWidth) {
+        height = Math.round((height * targetMaxWidth) / width);
+        width = targetMaxWidth;
       }
 
       const canvas = document.createElement("canvas");
@@ -87,18 +105,21 @@ export async function resizeImageToWebP(file: File): Promise<ResizeResult> {
         // Fallback gracefully if canvas toDataURL fails
       }
 
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            reject(new Error("Failed to convert image to WebP format."));
-            return;
-          }
-          const previewUrl = URL.createObjectURL(blob);
-          resolve({ blob, previewUrl, width, height, blurDataUrl });
-        },
-        "image/webp",
-        WEBP_QUALITY
-      );
+      try {
+        let blob = await canvasToWebPBlob(canvas, targetQuality);
+        // Step down quality if a high-res document photo exceeds 1.9 MB
+        if (blob && blob.size > MAX_SERVER_BYTES && targetQuality > 0.75) {
+          blob = await canvasToWebPBlob(canvas, 0.78);
+        }
+        if (!blob) {
+          reject(new Error("Failed to convert image to WebP format."));
+          return;
+        }
+        const previewUrl = URL.createObjectURL(blob);
+        resolve({ blob, previewUrl, width, height, blurDataUrl });
+      } catch (err) {
+        reject(err);
+      }
     };
 
     img.onerror = () => {

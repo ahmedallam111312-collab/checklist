@@ -96,6 +96,7 @@ export async function createProcedure(
           cover_path: cover_path || null,
           cover_alt,
           blur_data_url: blur_data_url || null,
+          checklist_photos: [],
           sort_order: maxSort + 10,
           published,
           video_status: "none",
@@ -438,7 +439,7 @@ export async function deleteProcedure(
 
     const { data: proc, error: fetchError } = await supabase
       .from("procedures")
-      .select("id, title, slug, cover_path, mux_asset_id, mux_upload_id")
+      .select("*")
       .eq("id", id)
       .single();
 
@@ -450,10 +451,17 @@ export async function deleteProcedure(
       return { error: "Confirmed title does not match the procedure title." };
     }
 
-    // Clean up stored images (cover and equipment photos)
+    // Clean up stored images (cover, checklist photos, and equipment photos)
     const storageFilesToDelete: string[] = [];
     if (proc.cover_path) {
       storageFilesToDelete.push(proc.cover_path);
+    }
+    if (Array.isArray((proc as any).checklist_photos)) {
+      for (const cp of (proc as any).checklist_photos) {
+        if (cp?.path && !String(cp.path).startsWith("demo-")) {
+          storageFilesToDelete.push(String(cp.path));
+        }
+      }
     }
 
     // Fetch equipment photos for this procedure

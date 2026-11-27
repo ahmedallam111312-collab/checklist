@@ -10,7 +10,8 @@ import { isDemoMode } from "@/lib/data";
 import { DEMO_PROCEDURES } from "@/data/demo-data";
 import { Procedure } from "@/types/database";
 import { AccordionSection } from "@/components/AccordionSection";
-import { Checklist } from "@/components/Checklist";
+import { ChecklistPhotoViewer } from "@/components/ChecklistPhotoViewer";
+import { CriticalStepsList } from "@/components/CriticalStepsList";
 import { EquipmentList } from "@/components/EquipmentList";
 import { VideoPlayerPlaceholder } from "@/components/VideoPlayerPlaceholder";
 import { getPublicImageUrl } from "@/lib/images/url";
@@ -231,19 +232,33 @@ export default async function AdminDraftPreviewPage({ params }: PreviewPageProps
             <EquipmentList items={equipment} procedureSlug={procedure.slug} />
           </AccordionSection>
 
-          {/* 5. Checklist (Open by default) */}
+          {/* 5. Checklist Photo (Open by default) */}
           <AccordionSection
             number={5}
             title={AR_STRINGS.sectionChecklist}
             hashAliases={["checklist"]}
             defaultOpen={true}
           >
-            <Checklist steps={steps} procedureSlug={procedure.slug} />
+            <ChecklistPhotoViewer
+              photos={procedure.checklist_photos}
+              procedureTitle={procedure.title}
+            />
           </AccordionSection>
 
-          {/* 6. Common Mistakes */}
+          {/* 6. Critical Steps */}
           <AccordionSection
             number={6}
+            title={AR_STRINGS.sectionCriticalSteps}
+            hashAliases={["critical-steps", "critical"]}
+            isDanger={true}
+            defaultOpen={true}
+          >
+            <CriticalStepsList steps={steps} />
+          </AccordionSection>
+
+          {/* 7. Common Mistakes */}
+          <AccordionSection
+            number={7}
             title={AR_STRINGS.sectionCommonMistakes}
             hashAliases={["common-mistakes", "mistakes"]}
             isDanger={true}
@@ -265,9 +280,9 @@ export default async function AdminDraftPreviewPage({ params }: PreviewPageProps
             </div>
           </AccordionSection>
 
-          {/* 7. Video (Last) */}
+          {/* 8. Video (Last) */}
           <AccordionSection
-            number={7}
+            number={8}
             title={AR_STRINGS.sectionVideo}
             hashAliases={["video"]}
             defaultOpen={true}

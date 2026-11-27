@@ -67,8 +67,8 @@ export function DetailsTab({
 
   const hasEmptyContent =
     !procedure?.definition ||
-    !procedure?.checklist_steps ||
-    procedure?.checklist_steps.length === 0;
+    ((!procedure?.checklist_photos || procedure.checklist_photos.length === 0) &&
+      (!procedure?.checklist_steps || procedure.checklist_steps.length === 0));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

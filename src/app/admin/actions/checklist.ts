@@ -6,15 +6,18 @@ import { isDemoMode } from "@/lib/data";
 import { DEMO_PROCEDURES } from "@/data/demo-data";
 import {
   checklistBatchSchema,
+  checklistPhotosBatchSchema,
   ChecklistStepInput,
+  ChecklistPhotoInput,
 } from "@/lib/validation/procedure";
-import { ChecklistStep } from "@/types/database";
+import { ChecklistPhoto, ChecklistStep } from "@/types/database";
 import { withIdempotency } from "@/lib/idempotency";
 
 export interface ChecklistActionResponse {
   success?: boolean;
   error?: string;
   steps?: ChecklistStep[];
+  photos?: ChecklistPhoto[];
 }
 
 function revalidateAffectedRoutes(slug?: string) {
@@ -167,5 +170,81 @@ export async function updateChecklistBatch(
     return { error: err.message || "An unexpected error occurred while saving checklist steps." };
   }
 }
+  );
+}
+
+/**
+ * Updates the whole-photo checklist sheet list for a procedure.
+ */
+export async function updateChecklistPhotos(
+  procedureId: string,
+  rawPhotos: ChecklistPhotoInput[],
+  idempotencyKey?: string
+): Promise<ChecklistActionResponse> {
+  const auth = await verifyAdmin();
+  if (!auth.authorized) {
+    return { error: "Unauthorized: admin session required." };
+  }
+
+  return withIdempotency(
+    idempotencyKey,
+    auth.user?.id || "admin",
+    `checklist_photos:${procedureId}`,
+    async () => {
+      const parsed = checklistPhotosBatchSchema.safeParse({
+        procedureId,
+        photos: rawPhotos,
+      });
+
+      if (!parsed.success) {
+        return { error: parsed.error.issues[0]?.message || "Validation failed" };
+      }
+
+      const { photos } = parsed.data;
+
+      if (isDemoMode()) {
+        const proc = DEMO_PROCEDURES.find((p) => p.id === procedureId);
+        if (!proc) {
+          return { error: "Procedure not found in demo data." };
+        }
+        proc.checklist_photos = photos;
+        revalidateAffectedRoutes(proc.slug);
+        return { success: true, photos };
+      }
+
+      try {
+        const supabase = auth.supabase;
+
+        const { data: proc, error: procError } = await supabase
+          .from("procedures")
+          .select("id, slug")
+          .eq("id", procedureId)
+          .single();
+
+        if (procError || !proc) {
+          return { error: "Procedure not found." };
+        }
+
+        const { error: updateError } = await supabase
+          .from("procedures")
+          .update({ checklist_photos: photos })
+          .eq("id", procedureId);
+
+        if (updateError) {
+          if (updateError.code === "PGRST204" || updateError.message?.includes("checklist_photos")) {
+            return {
+              error:
+                "Database migration required: please apply supabase/migrations/007_checklist_photos.sql in the Supabase SQL Editor before saving checklist photos.",
+            };
+          }
+          return { error: `Failed to save checklist photos: ${updateError.message}` };
+        }
+
+        revalidateAffectedRoutes(proc.slug);
+        return { success: true, photos };
+      } catch (err: any) {
+        return { error: err.message || "An unexpected error occurred while saving checklist photos." };
+      }
+    }
   );
 }

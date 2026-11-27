@@ -49,7 +49,7 @@ export default async function HomePage() {
 
               <h2 className="type-h1 text-navy">{AR_STRINGS.libraryTitle}</h2>
               <p className="type-body mx-auto mt-3 max-w-xl text-text-secondary">
-                Explore standardized emergency and critical care nursing procedures structured into 7 clear clinical sections: definitions, indications, contraindications, required equipment, step-by-step interactive checklists, common mistakes, and demonstration videos.
+                Explore standardized emergency and critical care nursing procedures structured into 8 clear clinical sections: definitions, indications, contraindications, required equipment, full checklist sheets, critical safety steps, common mistakes, and demonstration videos.
               </p>
 
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

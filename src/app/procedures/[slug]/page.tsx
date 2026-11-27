@@ -7,7 +7,8 @@ import { ArrowLeft } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AccordionSection } from "@/components/AccordionSection";
-import { Checklist } from "@/components/Checklist";
+import { ChecklistPhotoViewer } from "@/components/ChecklistPhotoViewer";
+import { CriticalStepsList } from "@/components/CriticalStepsList";
 import { EquipmentList } from "@/components/EquipmentList";
 import { VideoPlayerPlaceholder } from "@/components/VideoPlayerPlaceholder";
 import { CreativeCommonsNotice } from "@/components/CreativeCommonsNotice";
@@ -114,7 +115,7 @@ export default async function ProcedureDetailPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* Main Content: 7 Fixed Numbered Accordion Cards */}
+      {/* Main Content: 8 Fixed Numbered Accordion Cards */}
       <main className="bg-grad-page flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <div className="mx-auto max-w-[70rem]">
           {/* Section List Heading with Rose Vertical Bar */}
@@ -201,18 +202,31 @@ export default async function ProcedureDetailPage({ params }: PageProps) {
               <EquipmentList items={equipment} procedureSlug={procedure.slug} />
             </AccordionSection>
 
-            {/* 5. Procedural Checklist */}
+            {/* 5. Procedural Checklist (Whole Photo) */}
             <AccordionSection
               number={5}
               title={AR_STRINGS.sectionChecklist}
               hashAliases={["checklist"]}
             >
-              <Checklist steps={steps} procedureSlug={procedure.slug} />
+              <ChecklistPhotoViewer
+                photos={procedure.checklist_photos}
+                procedureTitle={procedure.title}
+              />
             </AccordionSection>
 
-            {/* 6. Common Errors & Complications */}
+            {/* 6. Critical Steps (Individual Text Points) */}
             <AccordionSection
               number={6}
+              title={AR_STRINGS.sectionCriticalSteps}
+              hashAliases={["critical-steps", "critical"]}
+              isDanger={true}
+            >
+              <CriticalStepsList steps={steps} />
+            </AccordionSection>
+
+            {/* 7. Common Errors & Complications */}
+            <AccordionSection
+              number={7}
               title={AR_STRINGS.sectionCommonMistakes}
               hashAliases={["common-mistakes", "mistakes"]}
               isDanger={true}
@@ -234,9 +248,9 @@ export default async function ProcedureDetailPage({ params }: PageProps) {
               </div>
             </AccordionSection>
 
-            {/* 7. Clinical Demonstration Video */}
+            {/* 8. Clinical Demonstration Video */}
             <AccordionSection
-              number={7}
+              number={8}
               title={AR_STRINGS.sectionVideo}
               hashAliases={["video"]}
             >

@@ -16,14 +16,15 @@ export const AR_STRINGS = {
   searchPlaceholder: "Search procedures, steps, equipment...",
   noResults: "No matching procedures found",
 
-  // Sections (7 canonical sections in exact order)
+  // Sections (8 canonical sections in exact order)
   sectionDefinition: "1. Definition & Clinical Overview",
   sectionIndications: "2. Indications",
   sectionContraindications: "3. Contraindications",
   sectionEquipment: "4. Required Equipment",
   sectionChecklist: "5. Procedural Checklist",
-  sectionCommonMistakes: "6. Common Errors & Complications",
-  sectionVideo: "7. Demonstration Video",
+  sectionCriticalSteps: "6. Critical Steps",
+  sectionCommonMistakes: "7. Common Errors & Complications",
+  sectionVideo: "8. Demonstration Video",
 
   // Checklist & Equipment
   arabicToggle: "عربي",
@@ -72,7 +73,7 @@ export const AR_STRINGS = {
   tabDetails: "Basic Details",
   tabOverview: "Overview & Sections",
   tabEquipment: "Required Equipment",
-  tabChecklist: "Checklist Steps",
+  tabChecklist: "Checklist & Critical Steps",
   tabVideo: "Demonstration Video",
   tabComingSoon: "Coming Soon",
 

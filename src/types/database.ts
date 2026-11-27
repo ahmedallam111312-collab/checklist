@@ -43,6 +43,14 @@ export interface ListItem {
   sort_order: number;
 }
 
+export interface ChecklistPhoto {
+  id: string;
+  path: string;
+  alt?: string;
+  blur_data_url?: string | null;
+  caption?: string | null;
+}
+
 export interface Procedure {
   id: string;
   slug: string;
@@ -52,6 +60,7 @@ export interface Procedure {
   cover_path?: string | null;
   cover_alt: string;
   blur_data_url?: string | null;
+  checklist_photos?: ChecklistPhoto[] | null;
   sort_order: number;
   published: boolean;
   mux_upload_id?: string | null;

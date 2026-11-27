@@ -152,3 +152,21 @@ export const checklistBatchSchema = z.object({
 export type ChecklistStepInput = z.infer<typeof checklistStepSchema>;
 export type ChecklistBatchInput = z.infer<typeof checklistBatchSchema>;
 
+export const checklistPhotoSchema = z.object({
+  id: z.string().min(1).max(100),
+  path: z.string().min(1).max(500),
+  alt: z.string().max(200).optional().default(""),
+  blur_data_url: z.string().nullable().optional(),
+  caption: z.string().max(150).nullable().optional(),
+});
+
+export const checklistPhotosBatchSchema = z.object({
+  procedureId: z.string().uuid(),
+  photos: z
+    .array(checklistPhotoSchema)
+    .max(20, "Maximum 20 checklist photos per procedure"),
+});
+
+export type ChecklistPhotoInput = z.input<typeof checklistPhotoSchema>;
+export type ChecklistPhotosBatchInput = z.input<typeof checklistPhotosBatchSchema>;
+

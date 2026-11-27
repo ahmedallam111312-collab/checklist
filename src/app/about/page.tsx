@@ -208,18 +208,18 @@ export default async function AboutPage() {
             </div>
           </section>
 
-          {/* Box 4: The 7-Section Canonical Clinical Architecture */}
+          {/* Box 4: The 8-Section Canonical Clinical Architecture */}
           <section
-            aria-label="7 Canonical Sections Framework"
+            aria-label="8 Canonical Sections Framework"
             className="surface-light squircle-card border border-border-subtle bg-white p-6 shadow-card-soft sm:p-8"
           >
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
               <div>
                 <h2 className="type-h2 font-bold text-navy">
-                  The 7-Section Clinical Architecture
+                  The 8-Section Clinical Architecture
                 </h2>
                 <p className="text-xs text-text-secondary">
-                  Every procedure on Critical Ease is rigorously structured in an immutable 7-part pedagogical framework:
+                  Every procedure on Critical Ease is rigorously structured in an immutable 8-part pedagogical framework:
                 </p>
               </div>
               <span className="rounded-pill border border-navy/20 bg-navy/5 px-3 py-1 text-xs font-bold text-navy">
@@ -274,7 +274,7 @@ export default async function AboutPage() {
                 </span>
                 <div>
                   <h4 className="text-xs font-bold text-navy">Procedural Checklist</h4>
-                  <p className="text-[11px] text-text-secondary">Step-by-step checklist with flagged critical safety steps.</p>
+                  <p className="text-[11px] text-text-secondary">Complete visual checklist sheet viewable at full resolution with zoom support.</p>
                 </div>
               </div>
 
@@ -283,14 +283,24 @@ export default async function AboutPage() {
                   6
                 </span>
                 <div>
+                  <h4 className="text-xs font-bold text-navy">Critical Steps</h4>
+                  <p className="text-[11px] text-text-secondary">Essential high-priority sentinel clinical steps highlighted for patient safety.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl border border-border-subtle/80 bg-light-1/50 p-3.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-critical text-xs font-bold text-white">
+                  7
+                </span>
+                <div>
                   <h4 className="text-xs font-bold text-navy">Common Errors</h4>
                   <p className="text-[11px] text-text-secondary">Potential clinical complications and preventative measures.</p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 rounded-xl border border-border-subtle/80 bg-light-1/50 p-3.5 sm:col-span-2 lg:col-span-3">
+              <div className="flex items-start gap-3 rounded-xl border border-border-subtle/80 bg-light-1/50 p-3.5 sm:col-span-2 lg:col-span-2">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-navy text-xs font-bold text-white">
-                  7
+                  8
                 </span>
                 <div>
                   <h4 className="text-xs font-bold text-navy">Clinical Video Demonstration</h4>

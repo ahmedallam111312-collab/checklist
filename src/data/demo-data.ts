@@ -13,7 +13,7 @@ const INITIAL_SETTINGS: SiteSettings = {
   hero_eyebrow: "Critical Care & Emergency Nursing",
   hero_title: "Welcome to Critical Ease",
   hero_description:
-    "A standardized clinical reference platform for emergency and critical care nursing procedures: clear steps, interactive checklists, and instructional videos.",
+    "A standardized clinical reference platform for emergency and critical care nursing procedures: visual checklist sheets, critical safety steps, and instructional videos.",
   hero_cta: "Explore Procedures",
   footer_text:
     "Department of Critical Care and Emergency Nursing, Faculty of Nursing, Cairo University. All rights reserved.",

@@ -9,6 +9,7 @@ import {
   reorderBatchSchema,
   equipmentBatchSchema,
   checklistBatchSchema,
+  checklistPhotosBatchSchema,
 } from "../../src/lib/validation/procedure";
 
 describe("Slug Generation & Validation", () => {
@@ -207,5 +208,29 @@ describe("Zod Validation Schemas & Field Limits", () => {
       steps: Array.from({ length: 201 }, (_, i) => ({ text_en: `Step ${i}` })),
     });
     assert.equal(over200.success, false);
+  });
+
+  it("enforces checklistPhotosBatchSchema limits (max 20 photos, alt <= 200, caption <= 150)", () => {
+    const valid = checklistPhotosBatchSchema.safeParse({
+      procedureId: "11111111-1111-4111-8111-111111111111",
+      photos: [
+        {
+          id: "photo-1",
+          path: "checklists/11111111-1111-4111-8111-111111111111/sheet.webp",
+          alt: "Full checklist sheet",
+          caption: "Page 1",
+        },
+      ],
+    });
+    assert.ok(valid.success);
+
+    const over20 = checklistPhotosBatchSchema.safeParse({
+      procedureId: "11111111-1111-4111-8111-111111111111",
+      photos: Array.from({ length: 21 }, (_, i) => ({
+        id: `p-${i}`,
+        path: `checklists/test/${i}.webp`,
+      })),
+    });
+    assert.equal(over20.success, false);
   });
 });

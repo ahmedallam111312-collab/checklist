@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useTransition, useMemo, useEffect } from "react";
+import React, { useState, useTransition, useMemo, useEffect, useRef } from "react";
+import Image from "next/image";
 import {
   Plus,
   Trash2,
@@ -19,9 +20,20 @@ import {
   X,
   Layers,
   Flag,
+  FileImage,
+  ShieldAlert,
 } from "lucide-react";
-import { Procedure, ChecklistStep } from "@/types/database";
-import { updateChecklistBatch } from "@/app/admin/actions/checklist";
+import { Procedure, ChecklistStep, ChecklistPhoto } from "@/types/database";
+import {
+  updateChecklistBatch,
+  updateChecklistPhotos,
+} from "@/app/admin/actions/checklist";
+import {
+  uploadImageAction,
+  deleteImageAction,
+} from "@/app/admin/actions/storage";
+import { resizeImageToWebP } from "@/lib/images/resizer";
+import { getPublicImageUrl } from "@/lib/images/url";
 import {
   parseChecklistImport,
   ParseChecklistResult,
@@ -39,6 +51,18 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
   const [steps, setSteps] = useState<ChecklistStep[]>(
     procedure.checklist_steps || []
   );
+  const [photos, setPhotos] = useState<ChecklistPhoto[]>(
+    Array.isArray(procedure.checklist_photos) ? procedure.checklist_photos : []
+  );
+  const [photosDirty, setPhotosDirty] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [photoFeedback, setPhotoFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [isSavingPhotos, startPhotoTransition] = useTransition();
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
   const [dirty, setDirty] = useState(false);
   const [isSaving, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{
@@ -72,6 +96,7 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
   const [importText, setImportText] = useState("");
   const [importResult, setImportResult] = useState<ParseChecklistResult | null>(null);
   const [importMode, setImportMode] = useState<"append" | "replace">("append");
+  const [importAllCritical, setImportAllCritical] = useState(true);
   const [replaceConfirmInput, setReplaceConfirmInput] = useState("");
 
   // Keyboard accessibility: Escape key closes bulk import modal
@@ -95,6 +120,137 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
     setFeedback(null);
   };
 
+  const markPhotosDirty = (nextPhotos: ChecklistPhoto[]) => {
+    setPhotos(nextPhotos);
+    setPhotosDirty(true);
+    onDirtyChange?.(true);
+    setPhotoFeedback(null);
+  };
+
+  const handlePhotoFilesSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    if (photos.length + files.length > 20) {
+      setPhotoFeedback({
+        type: "error",
+        message: "Maximum 20 checklist photos allowed per procedure.",
+      });
+      return;
+    }
+
+    setPhotoFeedback(null);
+    setIsUploadingPhoto(true);
+    const addedPhotos: ChecklistPhoto[] = [];
+
+    try {
+      for (const file of files) {
+        const { blob, blurDataUrl } = await resizeImageToWebP(file, {
+          maxWidth: 2048,
+          quality: 0.9,
+        });
+        const formData = new FormData();
+        formData.append("file", blob, "checklist-sheet.webp");
+        formData.append("folder", `checklists/${procedure.id}`);
+
+        const uploadRes = await uploadImageAction(formData);
+        if (uploadRes.error || !uploadRes.path) {
+          throw new Error(
+            uploadRes.error || "Failed to upload checklist photo."
+          );
+        }
+
+        addedPhotos.push({
+          id: crypto.randomUUID(),
+          path: uploadRes.path,
+          alt: `${procedure.title} checklist sheet`,
+          blur_data_url: blurDataUrl || null,
+          caption: null,
+        });
+      }
+
+      const nextPhotos = [...photos, ...addedPhotos];
+      setPhotos(nextPhotos);
+
+      // Persist immediately so uploaded storage files are linked in DB right away
+      const saveRes = await updateChecklistPhotos(procedure.id, nextPhotos);
+      if (saveRes.error) {
+        setPhotosDirty(true);
+        onDirtyChange?.(true);
+        setPhotoFeedback({ type: "error", message: saveRes.error });
+      } else {
+        setPhotosDirty(false);
+        onDirtyChange?.(dirty);
+        setPhotoFeedback({
+          type: "success",
+          message: "Checklist photo uploaded and saved.",
+        });
+      }
+    } catch (err: any) {
+      setPhotoFeedback({
+        type: "error",
+        message: err.message || "Error uploading checklist photo.",
+      });
+    } finally {
+      setIsUploadingPhoto(false);
+      if (photoInputRef.current) {
+        photoInputRef.current.value = "";
+      }
+    }
+  };
+
+  const handleSavePhotos = () => {
+    setPhotoFeedback(null);
+    startPhotoTransition(async () => {
+      const res = await updateChecklistPhotos(procedure.id, photos);
+      if (res.error) {
+        setPhotoFeedback({ type: "error", message: res.error });
+      } else {
+        setPhotosDirty(false);
+        onDirtyChange?.(dirty);
+        setPhotoFeedback({
+          type: "success",
+          message: "Checklist photos saved successfully.",
+        });
+      }
+    });
+  };
+
+  const handleMovePhoto = (idx: number, direction: -1 | 1) => {
+    const target = idx + direction;
+    if (target < 0 || target >= photos.length) return;
+    const next = [...photos];
+    const [moved] = next.splice(idx, 1);
+    next.splice(target, 0, moved);
+    markPhotosDirty(next);
+  };
+
+  const handleRemovePhoto = async (idx: number) => {
+    const target = photos[idx];
+    const next = photos.filter((_, i) => i !== idx);
+    setPhotos(next);
+    setPhotoFeedback(null);
+
+    if (target?.path) {
+      await deleteImageAction(target.path);
+    }
+
+    startPhotoTransition(async () => {
+      const res = await updateChecklistPhotos(procedure.id, next);
+      if (res.error) {
+        setPhotosDirty(true);
+        setPhotoFeedback({ type: "error", message: res.error });
+      } else {
+        setPhotosDirty(false);
+        setPhotoFeedback({
+          type: "success",
+          message: "Checklist photo removed.",
+        });
+      }
+    });
+  };
+
   // Distinct existing phases for datalist autocomplete
   const existingPhases = useMemo(() => {
     const set = new Set<string>();
@@ -110,7 +266,7 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
     return steps.filter((s) => s.is_critical).length;
   }, [steps]);
 
-  // Add Step at bottom
+  // Add Step at bottom (defaulted to Critical Step)
   const handleAddStep = () => {
     if (steps.length >= 200) return;
     const lastPhase = steps.length > 0 ? steps[steps.length - 1].phase : null;
@@ -120,13 +276,13 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
       sort_order: (steps.length + 1) * 10,
       text_en: "",
       text_ar: null,
-      is_critical: false,
+      is_critical: true,
       phase: lastPhase,
     };
     markDirty([...steps, newStep]);
   };
 
-  // Add Step directly after index
+  // Add Step directly after index (defaulted to Critical Step)
   const handleAddStepAfter = (index: number) => {
     if (steps.length >= 200) return;
     const currentPhase = steps[index]?.phase || null;
@@ -136,7 +292,7 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
       sort_order: (index + 2) * 10,
       text_en: "",
       text_ar: null,
-      is_critical: false,
+      is_critical: true,
       phase: currentPhase,
     };
     const updated = [...steps];
@@ -250,7 +406,7 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
           setSteps(res.steps);
         }
         setDirty(false);
-        onDirtyChange?.(false);
+        onDirtyChange?.(photosDirty);
         setFeedback({ type: "success", message: AR_STRINGS.saveSuccess });
       }
     });
@@ -282,7 +438,7 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
       sort_order: (idx + 1) * 10,
       text_en: parsed.text_en,
       text_ar: parsed.text_ar,
-      is_critical: parsed.is_critical,
+      is_critical: importAllCritical ? true : parsed.is_critical,
       phase: parsed.phase,
     }));
 
@@ -318,6 +474,208 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
         ))}
       </datalist>
 
+      {/* ======================================================================
+          Section 1: Whole-Photo Procedural Checklist Sheet(s)
+         ====================================================================== */}
+      <div className="squircle-card rounded-card border border-border-subtle bg-white p-4 sm:p-6 space-y-4 shadow-card-soft">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle pb-4">
+          <div>
+            <h2 className="text-base font-bold text-navy flex items-center gap-2">
+              <FileImage className="h-4 w-4 text-rose-dark" />
+              <span>Procedural Checklist Photo(s)</span>
+            </h2>
+            <p className="mt-1 text-xs text-text-secondary">
+              Upload full-page image(s) of the official checklist sheet (stored under{" "}
+              <code className="rounded bg-light-1 px-1.5 py-0.5 font-mono text-[11px] text-navy">
+                checklists/{procedure.id}
+              </code>
+              ). Displayed in Section 5 instead of point-by-point checkboxes.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              disabled={isUploadingPhoto || photos.length >= 20}
+              className="squircle-pill btn-rose-cta inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-pill px-4 py-2 text-xs font-bold text-navy active:scale-95 disabled:opacity-50"
+            >
+              {isUploadingPhoto ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="h-4 w-4" />
+                  <span>Upload Checklist Photo</span>
+                </>
+              )}
+            </button>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={handlePhotoFilesSelected}
+              className="hidden"
+              aria-label="Upload procedural checklist photo"
+            />
+          </div>
+        </div>
+
+        {photoFeedback && (
+          <div
+            role="status"
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold ${
+              photoFeedback.type === "success"
+                ? "border border-success/30 bg-success-surface text-success"
+                : "border border-danger/30 bg-danger-surface text-danger"
+            }`}
+          >
+            {photoFeedback.type === "success" ? (
+              <Check className="h-4 w-4 shrink-0" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            )}
+            <span>{photoFeedback.message}</span>
+          </div>
+        )}
+
+        {photos.length === 0 ? (
+          <div className="py-8 text-center border-2 border-dashed border-border rounded-tile bg-light-1/50">
+            <FileImage className="mx-auto h-8 w-8 text-text-secondary opacity-70" />
+            <p className="mt-2 text-sm text-text-secondary">
+              No checklist photo uploaded yet. Click &quot;Upload Checklist Photo&quot; to attach one or more pages.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {photos.map((photo, idx) => {
+              const displayUrl = getPublicImageUrl(photo.path) || photo.path;
+              return (
+                <div
+                  key={photo.id || idx}
+                  className="squircle-tile flex flex-col sm:flex-row gap-4 rounded-tile border border-border-subtle bg-light-1/60 p-3.5"
+                >
+                  <div className="relative h-36 w-full sm:w-32 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-white">
+                    <Image
+                      src={displayUrl}
+                      alt={photo.alt || `Checklist page ${idx + 1}`}
+                      fill
+                      unoptimized
+                      className="object-contain p-1"
+                    />
+                    <span className="absolute top-1.5 left-1.5 rounded bg-navy/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                      Page {idx + 1}
+                    </span>
+                  </div>
+
+                  <div className="flex-1 space-y-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-text-secondary mb-1">
+                        Page Caption (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={150}
+                        value={photo.caption || ""}
+                        onChange={(e) => {
+                          const next = [...photos];
+                          next[idx] = {
+                            ...next[idx],
+                            caption: e.target.value.slice(0, 150) || null,
+                          };
+                          markPhotosDirty(next);
+                        }}
+                        placeholder={`e.g. Page ${idx + 1} — Preparation & Procedure`}
+                        className="min-h-[40px] w-full rounded-lg border border-border bg-white px-3 text-xs text-navy focus:border-rose-dark focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-text-secondary mb-1">
+                        Alt Text (Accessibility)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={photo.alt || ""}
+                        onChange={(e) => {
+                          const next = [...photos];
+                          next[idx] = {
+                            ...next[idx],
+                            alt: e.target.value.slice(0, 200),
+                          };
+                          markPhotosDirty(next);
+                        }}
+                        placeholder="Describe checklist sheet for screen readers..."
+                        className="min-h-[40px] w-full rounded-lg border border-border bg-white px-3 text-xs text-navy focus:border-rose-dark focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex sm:flex-col items-center justify-end gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleMovePhoto(idx, -1)}
+                      aria-label={`Move checklist page ${idx + 1} up`}
+                      className="squircle-pill inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-pill border border-border bg-white text-text-secondary hover:border-rose-dark hover:text-navy disabled:opacity-30"
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === photos.length - 1}
+                      onClick={() => handleMovePhoto(idx, 1)}
+                      aria-label={`Move checklist page ${idx + 1} down`}
+                      className="squircle-pill inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-pill border border-border bg-white text-text-secondary hover:border-rose-dark hover:text-navy disabled:opacity-30"
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePhoto(idx)}
+                      aria-label={`Remove checklist page ${idx + 1}`}
+                      className="squircle-pill inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-pill border border-danger/30 bg-danger-surface text-danger hover:bg-danger hover:text-white"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {photosDirty && (
+              <div className="flex justify-end pt-2 border-t border-border-subtle">
+                <button
+                  type="button"
+                  onClick={handleSavePhotos}
+                  disabled={isSavingPhotos}
+                  className="squircle-pill btn-rose-cta inline-flex min-h-[44px] items-center gap-2 rounded-pill px-5 py-2 text-xs font-bold text-navy disabled:opacity-50"
+                >
+                  {isSavingPhotos ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Saving Photos...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      <span>Save Checklist Photos</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ======================================================================
+          Section 2: Critical Steps (Individual Text Points)
+         ====================================================================== */}
       {/* Live Feedback Region */}
       <div aria-live="polite">
         {feedback && (
@@ -343,17 +701,21 @@ export function ChecklistTab({ procedure, onDirtyChange }: ChecklistTabProps) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle pb-4">
           <div>
             <h2 className="text-base font-bold text-navy flex items-center gap-2">
-              <CheckSquare className="h-4 w-4 text-rose-dark" />
-              <span>{AR_STRINGS.checklistTitle}</span>
+              <ShieldAlert className="h-4 w-4 text-critical" />
+              <span>Critical Steps (Section 6 — Individual Text Points)</span>
             </h2>
             <div className="flex items-center gap-2.5 mt-1 text-xs text-text-secondary flex-wrap">
-              <span>
-                Total Steps: <bdi className="font-mono font-bold text-navy">{steps.length}</bdi> / 200
-              </span>
-              <span>•</span>
               <span className="text-critical font-bold">
-                Critical Steps: <bdi className="font-mono">{criticalCount}</bdi>
+                Critical Steps Shown Publicly: <bdi className="font-mono">{criticalCount}</bdi>
               </span>
+              {steps.length > criticalCount && (
+                <>
+                  <span>•</span>
+                  <span className="text-text-secondary">
+                    Hidden Standard Drafts: <bdi className="font-mono">{steps.length - criticalCount}</bdi>
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -785,6 +1147,16 @@ Another standard step`}
 
                   {/* Mode Selector: Append vs Replace All */}
                   <div className="space-y-3 pt-2">
+                    <label className="flex items-center gap-2 text-xs font-bold text-navy cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={importAllCritical}
+                        onChange={(e) => setImportAllCritical(e.target.checked)}
+                        className="h-4 w-4 accent-critical rounded"
+                      />
+                      <span>Mark all imported steps as Critical Steps (shown in Section 6)</span>
+                    </label>
+
                     <div className="flex items-center gap-4 text-xs font-bold text-navy">
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input

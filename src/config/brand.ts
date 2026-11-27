@@ -5,7 +5,7 @@ export const BRAND = {
   heroEyebrow: "Critical Care & Emergency Nursing",
   heroTitle: "Welcome to Critical Ease",
   heroDescription:
-    "A standardized clinical reference platform for emergency and critical care nursing procedures: clear steps, interactive checklists, and instructional videos.",
+    "A standardized clinical reference platform for emergency and critical care nursing procedures: visual checklist sheets, critical safety steps, and instructional videos.",
   heroCta: "Explore Procedures",
   footerDisclaimer:
     "Educational Use Notice — This platform and its clinical checklists are designed for nursing education and training purposes and do not replace direct clinical judgment, physician orders, or official hospital policies.",
