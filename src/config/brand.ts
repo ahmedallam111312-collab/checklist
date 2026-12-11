@@ -1,6 +1,6 @@
 export const BRAND = {
   name: "Critical Ease",
-  tagline: "Learn • Practice • Excel",
+  tagline: "Learn • Practice • Excellence",
   splashCta: "Get Started",
   heroEyebrow: "Critical Care & Emergency Nursing",
   heroTitle: "Welcome to Critical Ease",

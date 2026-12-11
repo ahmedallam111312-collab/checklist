@@ -2,7 +2,7 @@
 
 **Version:** 2.0 (Critical Ease Full Rebrand — Light-Only)  
 **Primary Language:** Arabic (`dir="rtl"`, `lang="ar"`) with embedded English clinical fragments inside `<bdi dir="ltr">`  
-**Tagline:** `Learn • Practice • Excel` (English only, rendered inside `<bdi dir="ltr">`, never translated)  
+**Tagline:** `Learn • Practice • Excellence` (English only, rendered inside `<bdi dir="ltr">`, never translated)  
 **Theme Mode:** Light-only (`color-scheme: light`). Dark mode is completely removed.  
 **Visual Source of Truth:** Client mobile screenshots in `docs/referance/01-cover.jpg`, `02-home.jpg`, `03-procedures-list.jpg`, `04-procedure-page.jpg` (RTL-mirrored cleanly for Arabic UI).
 

@@ -43,7 +43,7 @@ $$;
 create table public.site_settings (
   id int primary key default 1 check (id = 1),
   site_name text not null default 'Critical Ease',
-  tagline text not null default 'Learn • Practice • Excel',
+  tagline text not null default 'Learn • Practice • Excellence',
   splash_cta text not null default 'هيا نبدأ',
   hero_eyebrow text not null default 'تمريض الطوارئ والرعاية الحرجة',
   hero_title text not null default 'مرحبًا بك في Critical Ease',

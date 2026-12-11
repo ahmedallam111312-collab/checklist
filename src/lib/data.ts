@@ -26,7 +26,10 @@ function normalizeLegacySettings(raw: SiteSettings): SiteSettings {
       ? BRAND.name
       : raw.site_name,
     tagline:
-      !raw.tagline || raw.tagline === "Learn. Practice. Perform." || hasArabic(raw.tagline)
+      !raw.tagline ||
+      raw.tagline === "Learn. Practice. Perform." ||
+      raw.tagline === "Learn • Practice • Excel" ||
+      hasArabic(raw.tagline)
         ? BRAND.tagline
         : raw.tagline,
     splash_cta:

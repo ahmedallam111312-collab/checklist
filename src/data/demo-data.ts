@@ -8,7 +8,7 @@ const globalForDemo = globalThis as unknown as {
 const INITIAL_SETTINGS: SiteSettings = {
   id: 1,
   site_name: "Critical Ease",
-  tagline: "Learn • Practice • Excel",
+  tagline: "Learn • Practice • Excellence",
   splash_cta: "Get Started",
   hero_eyebrow: "Critical Care & Emergency Nursing",
   hero_title: "Welcome to Critical Ease",
